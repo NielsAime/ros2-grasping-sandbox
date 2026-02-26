@@ -38,46 +38,40 @@ class ClassicGraspNode(Node):
         primary_vector = eigenvectors[:, np.argmax(eigenvalues)]
         
         self.publish_marker(centroid, primary_vector, msg.header.frame_id)
-def pc_callback(self, msg):
-        if self.latest_box is None:
-            return
-            
-        try:
-            xmin = int(self.latest_box['xmin'])
-            ymin = int(self.latest_box['ymin'])
-            xmax = int(self.latest_box['xmax'])
-            ymax = int(self.latest_box['ymax'])
-            
-            self.latest_box = None
-            
-            # create exact pixel coordinates to extract
-            uvs = []
-            for v in range(ymin, ymax):
-                for u in range(xmin, xmax):
-                    uvs.append([u, v])
-            
-            # read only the pixels inside the bounding box
-            cloud_data = pc2.read_points(msg, field_names=("x", "y", "z"), skip_nans=True, uvs=uvs)
-            
-            # convert directly to list since it is a small subset
-            points_list = list(cloud_data)
-            
-            if not points_list:
-                return
-                
-            valid_points = np.array(points_list, dtype=np.float32)
-            
-            header = Header()
-            header.stamp = self.get_clock().now().to_msg()
-            header.frame_id = msg.header.frame_id
-            
-            # publish the correct geometry
-            cropped_msg = pc2.create_cloud_xyz32(header, valid_points.tolist())
-            self.cropped_pub.publish(cropped_msg)
-            
-        except Exception as e:
-            self.get_logger().error(str(e))
-            
+
+    def publish_marker(self, centroid, vector, frame_id):
+        marker_array = MarkerArray()
+        marker = Marker()
+        marker.header.frame_id = frame_id
+        marker.ns = "classic_grasp"
+        marker.id = 0
+        marker.type = Marker.ARROW
+        marker.action = Marker.ADD
+        
+        start_point = Point()
+        start_point.x = float(centroid[0])
+        start_point.y = float(centroid[1])
+        start_point.z = float(centroid[2])
+        
+        end_point = Point()
+        end_point.x = float(centroid[0] + vector[0] * 0.15)
+        end_point.y = float(centroid[1] + vector[1] * 0.15)
+        end_point.z = float(centroid[2] + vector[2] * 0.15)
+        
+        marker.points = [start_point, end_point]
+        
+        marker.scale.x = 0.01
+        marker.scale.y = 0.02
+        marker.scale.z = 0.02
+        
+        marker.color.r = 1.0
+        marker.color.g = 0.0
+        marker.color.b = 0.0
+        marker.color.a = 1.0
+        
+        marker_array.markers.append(marker)
+        self.marker_pub.publish(marker_array)
+
 def main(args=None):
     rclpy.init(args=args)
     node = ClassicGraspNode()

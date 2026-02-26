@@ -1,3 +1,4 @@
+import os
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import PointCloud2
@@ -6,9 +7,10 @@ from visualization_msgs.msg import Marker, MarkerArray
 from geometry_msgs.msg import Point
 import numpy as np
 import torch
+from ament_index_python.packages import get_package_share_directory
 
-# import network architecture
-from graspnet import GraspNet
+# import network architecture from the ros 2 package namespace
+from vlm_grasp_pipeline.graspnet import GraspNet
 
 class AIGraspNode(Node):
     def __init__(self):
@@ -24,9 +26,11 @@ class AIGraspNode(Node):
         
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         
-        # load model weights
+        # load model weights using absolute package path
         self.net = GraspNet().to(self.device)
-        self.net.load_state_dict(torch.load('checkpoint.tar'))
+        pkg_path = get_package_share_directory('vlm_grasp_pipeline')
+        weights_path = os.path.join(pkg_path, 'weights', 'checkpoint.tar')
+        self.net.load_state_dict(torch.load(weights_path))
         self.net.eval()
 
     def cloud_callback(self, msg):

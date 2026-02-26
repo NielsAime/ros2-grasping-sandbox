@@ -117,9 +117,19 @@ class ObjectDetectorNode(Node):
                 structured_array['z']
             ))
             
-            cloud_reshaped = cloud_array.reshape((msg.height, msg.width, 3))
-            cropped_region = cloud_reshaped[ymin:ymax, xmin:xmax]
-            valid_points = cropped_region[~np.isnan(cropped_region).any(axis=2)]
+            # map 2d bounding box to 1d array indices based on camera resolution
+            camera_width = 640
+            
+            indices = []
+            for v in range(ymin, ymax):
+                start_idx = v * camera_width + xmin
+                end_idx = v * camera_width + xmax
+                indices.extend(range(start_idx, end_idx))
+                
+            cropped_region = cloud_array[indices]
+            
+            # remove invalid points
+            valid_points = cropped_region[~np.isnan(cropped_region).any(axis=1)]
             
             if valid_points.size == 0:
                 return
